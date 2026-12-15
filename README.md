@@ -24,7 +24,7 @@ Each question shows a chart, a bag or a drawer, and every correct answer lifts t
 | `edit.html` | Question editor (add, delete, reorder, build charts, download questions, copy a game link with the questions) |
 | `questions.js` | Default questions, chart drawing, plus saving and link-sharing helpers |
 | `viz.css` | Styles for the charts, shared by the game and the editor |
-| `assets/` | School logo and sound effects |
+| `assets/` | School logo, tree favicon and sound effects |
 
 ## Screenshot 📲
 
