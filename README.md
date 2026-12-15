@@ -15,6 +15,12 @@ Each question shows a chart, a bag or a drawer, and every correct answer lifts t
 - **Instant feedback:** sound effects, a hopping bunny, a vine whose leaves blossom into flowers, and leaf confetti, plus a star score at the end.
 - **Responsive:** works on classroom projectors, laptops and phones.
 
+
+## Screenshot 📲
+<img width="1762" height="890" alt="image" src="https://github.com/user-attachments/assets/6ac04a20-89e9-4e50-b53f-9ae9f8fea407" />
+
+<img width="1791" height="887" alt="image" src="https://github.com/user-attachments/assets/fa6c5481-16bb-4cb0-8a59-502549682ae7" />
+
 ## Project structure🛠️
 
 | File | Description |
@@ -24,11 +30,6 @@ Each question shows a chart, a bag or a drawer, and every correct answer lifts t
 | `questions.js` | Default questions, chart drawing, plus saving and link-sharing helpers |
 | `viz.css` | Styles for the charts, shared by the game and the editor |
 | `assets/` | School logo, tree favicon and sound effects |
-
-## Screenshot 📲
-<img width="1762" height="890" alt="image" src="https://github.com/user-attachments/assets/6ac04a20-89e9-4e50-b53f-9ae9f8fea407" />
-
-<img width="1791" height="887" alt="image" src="https://github.com/user-attachments/assets/fa6c5481-16bb-4cb0-8a59-502549682ae7" />
 
 
 ## Tech💻
