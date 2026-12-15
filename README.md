@@ -8,12 +8,11 @@ Each question shows a chart, a bag or a drawer, and every correct answer lifts t
 
 ## Features💡
 
-- **Fully Arabic, right-to-left:** Eastern Arabic digits, with charts and tables that read right to left.
+- **Fully Arabic, right-to-left:**
 - **No-code question editor:** for the teacher, add, delete, reorder and duplicate questions, pick the correct answer, and build each question's chart (tally table, pictograph, bar graph, or bag/drawer/box of shapes) with a live preview, all from the browser.
 - **Share by link:** custom questions are encoded in the game link itself, so no server or account is needed.
 - **Save and load question sets** as JSON files to reuse them across lessons.
 - **Instant feedback:** sound effects, a hopping bunny, a vine whose leaves blossom into flowers, and leaf confetti, plus a star score at the end.
-- **Keyboard shortcuts:** choose an answer with keys 1–4.
 - **Responsive:** works on classroom projectors, laptops and phones.
 
 ## Project structure🛠️
@@ -27,9 +26,11 @@ Each question shows a chart, a bag or a drawer, and every correct answer lifts t
 | `assets/` | School logo, tree favicon and sound effects |
 
 ## Screenshot 📲
+<img width="1762" height="890" alt="image" src="https://github.com/user-attachments/assets/6ac04a20-89e9-4e50-b53f-9ae9f8fea407" />
 
-<!-- Add screenshots by uploading them on GitHub -->
+<img width="1791" height="887" alt="image" src="https://github.com/user-attachments/assets/fa6c5481-16bb-4cb0-8a59-502549682ae7" />
+
 
 ## Tech💻
 
-Plain HTML, CSS and JavaScript: no frameworks and no dependencies. Deployed on Vercel.
+Plain HTML, CSS and JavaScript
