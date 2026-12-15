@@ -4,7 +4,7 @@
 
 Each question shows a chart, a bag or a drawer, and every correct answer lifts the bunny one rung up the ladder toward its friend at the top of the tree.
 
-**▶ Play it:** (coming soon)
+**▶ Play it:** https://friends-tree-game.vercel.app/
 
 ## Features💡
 
