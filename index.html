@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة شجرة الأصدقاء</title>
+<link rel="icon" type="image/png" href="assets/school-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="viz.css">
+<style>
+:root{
+  --ink:#24401a; --leaf:#3fa63c; --leaf2:#2b8a2e; --wood:#8a5a2b; --wood2:#5e3a17; --cream:#fffdf3;
+  --pink:#ff5fa2; --red:#e8434f; --gold:#ffc83d;
+  --treeH:calc(100vh - 11vh); --treeW:calc((100vh - 11vh) * 320 / 620); --vineW:7vh; --lvS:5vh;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Tajawal',system-ui,sans-serif;color:var(--ink);
+  background:linear-gradient(180deg,#bfe9d6 0%,#dcf4e3 35%,#f3fbe4 62%,#fff1d2 100%);
+  user-select:none;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit}
+
+/* ---------- background: a misty forest clearing ---------- */
+.rays{position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:repeating-linear-gradient(118deg,transparent 0 5vw,rgba(255,252,225,.5) 5vw 8vw,transparent 8vw 13vw);
+  -webkit-mask:radial-gradient(ellipse 80% 75% at 78% -5%,#000 0,transparent 70%);mask:radial-gradient(ellipse 80% 75% at 78% -5%,#000 0,transparent 70%);
+  animation:shine 7s ease-in-out infinite}
+@keyframes shine{50%{opacity:.55}}
+.forest{position:fixed;left:0;right:0;bottom:0;height:64vh;pointer-events:none;z-index:0}
+.forest svg{position:absolute;inset:0;width:100%;height:100%}
+.forest .far{animation:breeze 9s ease-in-out infinite;transform-origin:bottom}
+.forest .tuft{animation:breeze 3.5s ease-in-out infinite;transform-origin:bottom;transform-box:fill-box}
+@keyframes breeze{50%{transform:skewX(-2deg)}}
+.leaf{position:fixed;top:-6vh;z-index:1;pointer-events:none;width:2.2vh;height:1.3vh;border-radius:0 100% 0 100%;
+  animation:fall linear infinite}
+@keyframes fall{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(-5vw,28vh) rotate(120deg)}50%{transform:translate(3vw,56vh) rotate(220deg)}
+  75%{transform:translate(-4vw,84vh) rotate(320deg)}100%{transform:translate(2vw,112vh) rotate(420deg)}}
+.glow{position:fixed;z-index:1;pointer-events:none;width:1vh;height:1vh;border-radius:50%;background:#fffbe0;
+  box-shadow:0 0 1.2vh .5vh rgba(255,236,140,.85);animation:drift2 9s ease-in-out infinite}
+@keyframes drift2{0%,100%{transform:translate(0,0);opacity:.2}50%{transform:translate(3vw,-6vh);opacity:1}}
+
+/* ---------- the tree ---------- */
+.tree{position:fixed;left:1vw;bottom:0;height:var(--treeH);width:var(--treeW);z-index:2;pointer-events:none}
+.tree svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#hero{transition:transform .55s cubic-bezier(.45,0,.3,1)}
+#hero .hopper.hop{animation:hop .55s ease-out}
+@keyframes hop{0%{transform:translate(0,0) scale(1.08,.9)}35%{transform:translate(0,-34px) scale(.95,1.08)}75%{transform:translate(0,2px) scale(1.06,.94)}100%{transform:none}}
+.idle{animation:breathe 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes breathe{50%{transform:scale(1.03,.97)}}
+.chk{opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(0);transition:all .45s cubic-bezier(.2,1.6,.4,1)}
+.chk.on{opacity:1;transform:scale(1)}
+.rung.next{animation:glow 1.2s ease-in-out infinite}
+@keyframes glow{50%{stroke:#ffe27a}}
+.bub{position:absolute;z-index:3;transform:translate(-50%,-100%) scale(.4);opacity:0;transition:all .45s cubic-bezier(.2,1.5,.4,1);white-space:nowrap;
+  background:#fff;color:var(--ink);font-weight:900;font-size:clamp(12px,2.1vh,20px);padding:.8vh 1.6vh;border-radius:2vh;box-shadow:0 .6vh 1.4vh rgba(0,0,0,.18)}
+.bub::after{content:"";position:absolute;bottom:-1.1vh;left:50%;transform:translateX(-50%);border:1.2vh solid transparent;border-top-color:#fff;border-bottom:0}
+.bub.show{opacity:1;transform:translate(-50%,-100%) scale(1)}
+
+/* ---------- top bar ---------- */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:5;padding:1.8vh 3vw 0;display:flex;align-items:center;gap:1.6vw}
+.school{background:#fff;border-radius:99px;padding:.6vh 1.6vh;display:flex;align-items:center;box-shadow:0 .6vh 1.6vh rgba(30,70,20,.2)}
+.school img{height:6.4vh;min-height:40px;display:block}
+.brand{font-family:'Lalezar',cursive;font-size:clamp(18px,3.4vh,36px);white-space:nowrap;display:flex;align-items:center;gap:.8vh;color:var(--leaf2);
+  text-shadow:0 .25vh 0 rgba(255,255,255,.85)}
+.brand{flex:1}
+
+/* ---------- progress: a climbing vine on the right, question ١ at the bottom ---------- */
+.vine{position:fixed;z-index:3;right:1.6vw;top:12vh;bottom:7vh;width:var(--vineW);display:flex;flex-direction:column-reverse;align-items:center;
+  justify-content:space-between;pointer-events:none}
+.vine::before{content:"";position:absolute;top:2vh;bottom:0;left:50%;width:.9vh;transform:translateX(-50%);border-radius:99px;
+  background:repeating-linear-gradient(180deg,#3f9a3a 0 3vh,#4fb043 3vh 6vh);box-shadow:inset -.25vh 0 0 rgba(0,0,0,.15)}
+.lv{position:relative;width:var(--lvS);height:var(--lvS);display:grid;place-items:center;flex-shrink:0}
+.lv::before{content:"";position:absolute;inset:0;border-radius:0 60% 0 60%;transform:rotate(45deg) scale(.92);
+  background:linear-gradient(135deg,#d6f5bd,#9ed77a);box-shadow:0 .4vh 0 #5a9e3e;transition:all .5s}
+.lv:nth-child(odd){translate:calc(var(--lvS) * -.32) 0}
+.lv:nth-child(even){translate:calc(var(--lvS) * .32) 0}
+.lv b{position:relative;font-weight:900;font-size:calc(var(--lvS) * .38);color:#3c6b26;transition:all .3s}
+.lv i{position:absolute;inset:-12%;display:grid;place-items:center;font-style:normal;font-size:calc(var(--lvS) * .95);line-height:1;opacity:0;transform:scale(0) rotate(-90deg);
+  transition:all .55s cubic-bezier(.2,1.6,.4,1);filter:drop-shadow(0 .3vh .3vh rgba(150,30,80,.3))}
+.lv.done::before{opacity:0}
+.lv.done b{opacity:0}
+.lv.done i{opacity:1;transform:none}
+.lv.now::before{background:linear-gradient(135deg,#fff,#ffd6e8);box-shadow:0 0 0 .4vh var(--pink),0 0 2.4vh #ff9cc8}
+.lv.now{animation:beat 1.2s ease-in-out infinite}
+.lv.now b{color:#d6336c}
+.vine .top{position:relative;font-size:calc(var(--lvS) * 1.05);line-height:1;filter:drop-shadow(0 .4vh .3vh rgba(0,0,0,.2));flex-shrink:0}
+.vine.full .top{animation:beat .8s ease-in-out 3}
+@keyframes beat{50%{transform:scale(1.18)}}
+.icons{display:flex;gap:.8vh}
+.ibtn{display:grid;place-items:center;text-decoration:none;width:5.4vh;height:5.4vh;min-width:38px;min-height:38px;border-radius:1.4vh;border:0;cursor:pointer;
+  font-size:clamp(16px,2.4vh,24px);background:rgba(255,255,255,.75);box-shadow:0 .4vh 0 rgba(40,90,30,.25);color:var(--ink)}
+.ibtn:hover{background:#fff}
+
+/* ---------- screens ---------- */
+.screen{position:fixed;inset:0;z-index:4;display:grid;justify-items:center;align-items:safe center;overflow-y:auto;
+  padding:11vh calc(var(--vineW) + 3.6vw) 8vh calc(var(--treeW) + 3vw);opacity:0;pointer-events:none;transition:opacity .5s}
+.screen.show{opacity:1;pointer-events:auto}
+.hero{text-align:center;display:flex;flex-direction:column;align-items:center;gap:2vh;max-width:min(860px,100%)}
+.badge{font-weight:800;font-size:clamp(13px,2.1vh,20px);padding:.8vh 2.2vh;border-radius:99px;background:rgba(255,255,255,.8);color:var(--leaf2);
+  box-shadow:0 .4vh 0 rgba(40,90,30,.2)}
+.title{font-family:'Lalezar',cursive;font-weight:400;line-height:1.05;font-size:clamp(46px,min(12vh,13vw),140px);
+  background:linear-gradient(180deg,#e9ff9c 5%,#6fd14a 48%,#238a2a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 .7vh 0 #1c5c1a) drop-shadow(0 2vh 2.5vh rgba(20,80,20,.3));animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-1.2vh)}}
+.speech{position:relative;max-width:min(640px,100%);background:#fff;border-radius:3vh;padding:1.8vh 2.6vh;font-weight:700;line-height:1.75;
+  font-size:clamp(15px,2.5vh,24px);box-shadow:0 0 0 .5vh #c7ec9f,0 1.6vh 3vh rgba(30,80,20,.18)}
+.speech b{color:#d6336c}
+.speech::after{content:"";position:absolute;left:-2.4vh;bottom:3vh;border:1.6vh solid transparent;border-right-color:#fff;border-left:0}
+.mini{display:none}
+.go{margin-top:.6vh;font-family:'Lalezar',cursive;font-size:clamp(24px,4.6vh,46px);border:0;cursor:pointer;color:#fff;text-shadow:0 .3vh 0 rgba(0,60,0,.35);
+  padding:1.3vh 6.5vh 1.6vh;border-radius:99px;background:linear-gradient(180deg,#9be86a,#4cbf3a 50%,#2f9a2c);
+  box-shadow:0 .9vh 0 #1e6b1e,0 2vh 4vh rgba(40,140,30,.4);transition:transform .12s,box-shadow .12s}
+.go:hover{transform:translateY(-.3vh) scale(1.03)}
+.go:active{transform:translateY(.7vh);box-shadow:0 .2vh 0 #1e6b1e}
+
+/* question card */
+.card{position:relative;width:min(1000px,100%);border-radius:4vh;padding:5vh 3.4vh 3.4vh;background:rgba(255,253,243,.93);
+  box-shadow:0 0 0 .7vh #8fd16a,0 0 0 1.2vh rgba(255,255,255,.75),0 3vh 6vh rgba(30,80,20,.25);
+  display:flex;flex-direction:column;align-items:center;gap:2.4vh;backdrop-filter:blur(6px)}
+.card.in{animation:cardIn .6s cubic-bezier(.2,1.3,.4,1) both}
+.card.out{animation:cardOut .4s ease-in both}
+@keyframes cardIn{from{opacity:0;transform:translateY(5vh) scale(.92)}}
+@keyframes cardOut{to{opacity:0;transform:translateY(-4vh) scale(.95)}}
+.sign{position:absolute;top:-2.9vh;right:50%;transform:translateX(50%);display:flex;align-items:center;gap:1vh;white-space:nowrap;
+  padding:.8vh 2.4vh;border-radius:1.2vh;font-weight:900;font-size:clamp(14px,2.2vh,22px);color:#fff;
+  background:linear-gradient(180deg,#a8743a,var(--wood));box-shadow:0 .6vh 0 var(--wood2)}
+.sign::before,.sign::after{content:"";position:absolute;top:-1.8vh;width:.6vh;height:1.8vh;background:#6d4318}
+.sign::before{right:22%}.sign::after{left:22%}
+.q{font-weight:900;text-align:center;line-height:1.5;font-size:clamp(19px,3.6vh,38px);max-width:38ch}
+.q.long{font-size:clamp(17px,3vh,30px)}
+.body{display:flex;gap:3vh;align-items:center;justify-content:center;width:100%}
+.vizwrap{flex:0 1 auto;min-width:0;display:flex;justify-content:center}
+.answers{display:flex;justify-content:center;flex-wrap:wrap;gap:2vh 2.4vh;width:100%}
+.body.has-viz .answers{flex-direction:column;width:clamp(170px,22vw,290px);flex:0 0 auto}
+.ans{position:relative;cursor:pointer;border:0;min-width:clamp(120px,16vw,200px);min-height:clamp(54px,9vh,96px);padding:1vh 3vh 1vh 6vh;border-radius:99px;
+  color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 60%,#fff),var(--c) 50%,color-mix(in srgb,var(--c) 85%,#000));
+  box-shadow:0 .9vh 0 color-mix(in srgb,var(--c) 60%,#000),0 1.6vh 2vh rgba(0,0,0,.15);
+  font-family:'Lalezar',cursive;font-weight:400;font-size:clamp(30px,6vh,62px);line-height:1;text-shadow:0 .35vh 0 rgba(0,0,0,.25);transition:transform .14s,filter .2s}
+.ans.word{font-family:'Tajawal';font-weight:900;font-size:clamp(16px,3vh,30px);line-height:1.25}
+.ans .k{position:absolute;left:1.1vh;top:50%;transform:translateY(-50%);width:4.2vh;height:4.2vh;min-width:26px;min-height:26px;border-radius:50%;display:grid;place-items:center;
+  font:900 clamp(12px,2vh,19px) 'Tajawal';background:rgba(255,255,255,.3);text-shadow:none}
+.ans::before{content:"";position:absolute;top:-1.1vh;right:2.6vh;width:3.2vh;height:2vh;border-radius:0 100% 0 100%;background:#5cc24a;box-shadow:inset -.3vh -.3vh 0 rgba(0,0,0,.15);transform:rotate(-15deg)}
+.ans:hover{transform:translateY(-.6vh) scale(1.04)}
+.ans:active{transform:translateY(.5vh) scale(.98)}
+.ans.wrong{animation:shake .5s;filter:grayscale(.9) brightness(.9);pointer-events:none;text-decoration:line-through}
+.ans.right{animation:pop .6s;filter:drop-shadow(0 0 1vh #fff) drop-shadow(0 0 3vh #ffe066)}
+@keyframes shake{20%,60%{transform:translateX(-1.4vh) rotate(-3deg)}40%,80%{transform:translateX(1.4vh) rotate(3deg)}}
+@keyframes pop{40%{transform:scale(1.14)}}
+.answers.lock .ans{pointer-events:none}
+
+/* feedback */
+.toast{position:fixed;z-index:9;left:50%;top:46%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;
+  font-family:'Lalezar',cursive;font-size:clamp(36px,8vh,90px);white-space:nowrap;transition:all .35s cubic-bezier(.2,1.4,.4,1);
+  padding:.4vh 4vh 1vh;border-radius:99px;background:#fff}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast.good{color:#2f9a2c;box-shadow:0 0 0 .7vh #8fd16a,0 2vh 5vh rgba(30,80,20,.3)}
+.toast.bad{color:var(--red);font-size:clamp(28px,6vh,64px);box-shadow:0 0 0 .7vh #ffb3bb,0 2vh 5vh rgba(150,20,30,.25)}
+
+/* end */
+.duo{display:none;width:min(30vh,50vw)}
+.dest{font-family:'Lalezar',cursive;font-weight:400;font-size:clamp(34px,min(8.5vh,9vw),92px);line-height:1.1;
+  background:linear-gradient(180deg,#fff3a8,#ffc83d 55%,#e07800);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 .6vh 0 #7a4a12)}
+.stars{display:flex;gap:2vh;font-size:min(8vh,11vw)}
+.stars span{opacity:.3;filter:grayscale(1);transform:scale(.6);transition:all .5s cubic-bezier(.2,1.6,.4,1)}
+.stars span.on{opacity:1;filter:none;transform:scale(1)}
+.score{font-weight:900;font-size:clamp(16px,2.7vh,27px);background:rgba(255,255,245,.9);padding:1vh 2.4vh;border-radius:99px}
+.proud{font-weight:800;font-size:clamp(15px,2.4vh,24px);color:var(--leaf2)}
+
+.teacher{position:fixed;z-index:7;left:50%;bottom:1.4vh;transform:translateX(-50%);white-space:nowrap;pointer-events:none;
+  font-weight:800;font-size:clamp(13px,2.1vh,20px);color:#fff;background:rgba(36,64,26,.6);padding:.5vh 2.2vh;border-radius:99px}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:10}
+
+@media (max-aspect-ratio:5/4){
+  :root{--treeH:calc(100vh - 30vh);--treeW:calc((100vh - 30vh) * 320 / 620)}
+}
+@media (max-aspect-ratio:3/4){
+  .tree{display:none}
+  .topbar{padding:1.2vh 3vw 0;gap:2vw}
+  .brand{flex:1;min-width:0;visibility:hidden}
+  .ibtn{width:9vw;height:9vw;min-width:32px;min-height:32px;font-size:clamp(14px,4vw,20px)}
+  .icons{gap:1.5vw}
+  body:not(.playing) .vine{display:none}
+  .school img{height:4.6vh;min-height:34px}
+  .vine{top:auto;bottom:7.4vh;left:3vw;right:3vw;width:auto;height:var(--lvS);flex-direction:row-reverse}
+  .vine::before{top:50%;bottom:auto;left:0;right:2vh;width:auto;height:.8vh;transform:translateY(-50%);
+    background:repeating-linear-gradient(90deg,#3f9a3a 0 3vh,#4fb043 3vh 6vh)}
+  .lv:nth-child(odd){translate:0 calc(var(--lvS) * -.18)}
+  .lv:nth-child(even){translate:0 calc(var(--lvS) * .18)}
+  #start .hero,#end .hero{padding-bottom:4vh}
+  .screen{padding:10vh 3vw 15vh}
+  #start,#end{padding:12vh 4vw 15vh}
+  .card{padding:4.4vh 3vw 3vh;gap:2vh;border-radius:3vh}
+  .q,.q.long{font-size:clamp(16px,4.8vw,26px)}
+  .body,.body.has-viz{flex-direction:column;gap:2vh}
+  .body.has-viz .answers{flex-direction:row;width:100%}
+  .viz{font-size:clamp(12px,3.4vw,18px)}
+  .ans{min-width:38vw;min-height:clamp(46px,6.4vh,64px);padding:.8vh 2vh .8vh 5vh;font-size:clamp(26px,7vw,44px)}
+  .body.has-viz .answers{gap:2vh 3vw}
+  .ans.word{font-size:clamp(14px,4vw,22px)}
+  .speech::after{display:none}
+  .mini,.duo{display:block}
+  .mini{width:min(18vh,34vw)}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<!-- the bunny drawing, shared by every bunny on the page -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="bunny" viewBox="0 0 80 100">
+      <g style="stroke:var(--line);stroke-width:1.6">
+        <ellipse cx="29" cy="26" rx="8.5" ry="24" transform="rotate(-10 29 26)" style="fill:var(--fur)"/>
+        <ellipse cx="51" cy="26" rx="8.5" ry="24" transform="rotate(10 51 26)" style="fill:var(--fur)"/>
+      </g>
+      <ellipse cx="29.5" cy="29" rx="4" ry="16" transform="rotate(-10 29 26)" style="fill:var(--ear)"/>
+      <ellipse cx="50.5" cy="29" rx="4" ry="16" transform="rotate(10 51 26)" style="fill:var(--ear)"/>
+      <g style="stroke:var(--line);stroke-width:1.6">
+        <ellipse cx="40" cy="80" rx="20" ry="17" style="fill:var(--fur)"/>
+        <ellipse cx="27" cy="96" rx="9.5" ry="4.5" style="fill:var(--fur)"/>
+        <ellipse cx="53" cy="96" rx="9.5" ry="4.5" style="fill:var(--fur)"/>
+      </g>
+      <ellipse cx="40" cy="84" rx="11" ry="10" style="fill:var(--belly)"/>
+      <ellipse cx="25" cy="78" rx="5" ry="7" transform="rotate(25 25 78)" style="fill:var(--fur);stroke:var(--line);stroke-width:1.4"/>
+      <ellipse cx="55" cy="78" rx="5" ry="7" transform="rotate(-25 55 78)" style="fill:var(--fur);stroke:var(--line);stroke-width:1.4"/>
+      <circle cx="40" cy="52" r="21" style="fill:var(--fur);stroke:var(--line);stroke-width:1.6"/>
+      <circle cx="32" cy="50" r="3.8" fill="#2b1d2e"/><circle cx="33.3" cy="48.6" r="1.3" fill="#fff"/>
+      <circle cx="48" cy="50" r="3.8" fill="#2b1d2e"/><circle cx="49.3" cy="48.6" r="1.3" fill="#fff"/>
+      <circle cx="26" cy="58" r="3.8" fill="#ff8fb0" opacity=".6"/><circle cx="54" cy="58" r="3.8" fill="#ff8fb0" opacity=".6"/>
+      <path d="M37.5 55.5 h5 l-2.5 3z" fill="#ff6f96"/>
+      <path d="M36 61 Q38 64 40 61 Q42 64 44 61" fill="none" stroke="#2b1d2e" stroke-width="1.5" stroke-linecap="round"/>
+      <g style="display:var(--bow,none)">
+        <path d="M52 30 l-8 -6 v12z M52 30 l8 -6 v12z" fill="#ff4f9a" stroke="#d6337a" stroke-width="1.2" stroke-linejoin="round"/>
+        <circle cx="52" cy="30" r="3" fill="#ff86bb"/>
+      </g>
+      <g style="display:var(--tie,none)">
+        <path d="M40 70 l-8 -5 v10z M40 70 l8 -5 v10z" fill="#3f8cff" stroke="#2c62c4" stroke-width="1.2" stroke-linejoin="round"/>
+        <circle cx="40" cy="70" r="2.6" fill="#7fb2ff"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="rays"></div>
+<!-- the forest: misty pines, round trees, a meadow with mushrooms -->
+<div class="forest">
+<svg viewBox="0 0 1600 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs>
+    <g id="pine"><rect x="-7" y="-14" width="14" height="30" fill="#8b6f52"/><polygon points="0,-190 -48,-110 -26,-110 -62,-50 -36,-50 -78,10 78,10 36,-50 62,-50 26,-110 48,-110"/></g>
+    <g id="rtree"><rect x="-8" y="-50" width="16" height="70" fill="#8b6f52"/><circle cx="0" cy="-110" r="62"/><circle cx="-46" cy="-70" r="42"/><circle cx="46" cy="-72" r="44"/></g>
+    <g id="mush"><rect x="-5" y="-15" width="10" height="17" rx="4" fill="#fff6e6"/><path d="M-17 -12 Q0 -40 17 -12Z" fill="#ff5a4f"/>
+      <circle cx="-6" cy="-21" r="2.8" fill="#fff"/><circle cx="5" cy="-26" r="2.2" fill="#fff"/><circle cx="10" cy="-16" r="1.9" fill="#fff"/></g>
+    <g id="tuft"><path d="M0 0 Q-4 -18 -12 -26 Q-2 -16 0 -6 Q1 -22 4 -32 Q5 -18 3 -4 Q8 -16 16 -22 Q8 -12 6 0Z"/></g>
+    <g id="bush"><circle cx="-28" cy="-14" r="22"/><circle cx="0" cy="-26" r="28"/><circle cx="30" cy="-14" r="22"/><rect x="-50" y="-14" width="100" height="16" rx="8"/></g>
+    <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf7ef" stop-opacity="0"/><stop offset="1" stop-color="#f3fbe9" stop-opacity=".9"/></linearGradient>
+    <linearGradient id="mead" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd66a"/><stop offset="1" stop-color="#4fa845"/></linearGradient>
+    <linearGradient id="path" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e2b8"/><stop offset="1" stop-color="#e8c98e"/></linearGradient>
+  </defs>
+  <!-- far pines -->
+  <g class="far" fill="#b9e2c9">
+    <use href="#pine" transform="translate(60 420) scale(.9)"/><use href="#pine" transform="translate(170 400) scale(1.15)"/><use href="#pine" transform="translate(290 425) scale(.85)"/>
+    <use href="#pine" transform="translate(400 405) scale(1.05)"/><use href="#pine" transform="translate(520 430) scale(.8)"/><use href="#pine" transform="translate(640 400) scale(1.2)"/>
+    <use href="#pine" transform="translate(770 425) scale(.9)"/><use href="#pine" transform="translate(880 405) scale(1.1)"/><use href="#pine" transform="translate(1000 430) scale(.85)"/>
+    <use href="#pine" transform="translate(1110 400) scale(1.2)"/><use href="#pine" transform="translate(1240 425) scale(.9)"/><use href="#pine" transform="translate(1350 405) scale(1.05)"/>
+    <use href="#pine" transform="translate(1470 425) scale(.95)"/><use href="#pine" transform="translate(1570 405) scale(1.15)"/>
+  </g>
+  <rect x="0" y="250" width="1600" height="200" fill="url(#mist)"/>
+  <!-- middle trees -->
+  <g fill="#8fcfa0">
+    <use href="#rtree" transform="translate(120 480) scale(.9)"/><use href="#pine" transform="translate(330 485) scale(1)" fill="#7fc595"/>
+    <use href="#rtree" transform="translate(560 490) scale(.75)"/><use href="#pine" transform="translate(760 480) scale(.9)" fill="#7fc595"/>
+    <use href="#rtree" transform="translate(980 485) scale(.95)"/><use href="#pine" transform="translate(1190 490) scale(1.05)" fill="#7fc595"/>
+    <use href="#rtree" transform="translate(1420 480) scale(.85)"/>
+  </g>
+  <!-- meadow and a sandy path -->
+  <path d="M0 470 C260 440 520 462 780 470 C1040 478 1300 445 1600 460 L1600 640 L0 640Z" fill="url(#mead)"/>
+  <path d="M760 640 C800 590 860 545 980 520 C1060 504 1120 498 1180 496 C1110 506 1040 528 1000 560 C960 592 950 620 960 640Z" fill="url(#path)" opacity=".9"/>
+  <g fill="#5cb34a"><use href="#bush" x="300" y="520"/><use href="#bush" x="1350" y="505" transform="translate(1350 505) scale(.8) translate(-1350 -505)"/><use href="#bush" x="1560" y="540"/></g>
+  <g fill="#3f9a3a">
+    <use class="tuft" href="#tuft" x="200" y="590"/><use class="tuft" href="#tuft" x="470" y="560"/><use class="tuft" href="#tuft" x="640" y="600"/>
+    <use class="tuft" href="#tuft" x="1100" y="590"/><use class="tuft" href="#tuft" x="1260" y="560"/><use class="tuft" href="#tuft" x="1480" y="600"/>
+  </g>
+  <use href="#mush" x="420" y="585"/><use href="#mush" x="445" y="595" transform="translate(445 595) scale(.7) translate(-445 -595)"/>
+  <use href="#mush" x="1180" y="590"/><use href="#mush" x="1420" y="560" transform="translate(1420 560) scale(.8) translate(-1420 -560)"/>
+  <g font-size="26"><text x="560" y="575">🌼</text><text x="1300" y="610">🌼</text><text x="1530" y="585">🌸</text><text x="700" y="620">🌸</text></g>
+</svg>
+</div>
+<div id="nature"></div>
+
+<!-- the friends' tree: built by script so the ladder has one rung per question -->
+<div class="tree" id="tree">
+  <svg id="treeSvg" viewBox="0 0 320 620" aria-hidden="true"></svg>
+  <div class="bub" id="bubFriend" style="left:73%;top:20%">مرحبًا بك يا صديقي! 💚</div>
+  <div class="bub" id="bubHero" style="left:30%;top:7%">شكرًا لكِ يا بطلة! 🌟</div>
+</div>
+
+<!-- top bar -->
+<header class="topbar">
+  <div class="school"><img src="assets/school-logo.png" alt="مدارس التربية النموذجية"></div>
+  <div class="brand"><span>🌳</span><span>شجرة الأصدقاء</span></div>
+  <div class="icons">
+    <a class="ibtn" href="edit.html" title="تعديل الأسئلة">✏️</a>
+    <button class="ibtn" id="soundBtn" title="الصوت">🔊</button>
+    <button class="ibtn" id="fsBtn" title="ملء الشاشة">⛶</button>
+  </div>
+</header>
+
+<!-- start -->
+<section class="screen show" id="start">
+  <div class="hero">
+    <div class="badge">📊 البيانات والاحتمال</div>
+    <h1 class="title">شجرة الأصدقاء</h1>
+    <svg class="mini" viewBox="0 0 80 100" aria-hidden="true"><use href="#bunny" style="--fur:#fff;--line:#d9c8e4;--ear:#ffb6cb;--belly:#fff4fa;--bow:inline"/></svg>
+    <div class="speech">
+      مرحبًا يا <b>صديقاتي</b>! 🐰<br>
+      أريد أن أزور صديقي في أعلى هذه الشجرة، ولكن عليكِ أولًا أن تُجيبي عن جميع الأسئلة؛ فكل إجابة صحيحة تُصعدني درجة في السلّم.
+      هل تستطيعين مساعدتي؟ هيا بنا!
+    </div>
+    <button class="go" id="startBtn">ابدئي ◀</button>
+  </div>
+</section>
+
+<!-- question -->
+<section class="screen" id="game"><div class="card" id="card"></div></section>
+
+<!-- end -->
+<section class="screen" id="end">
+  <div class="hero">
+    <svg class="duo" viewBox="0 0 170 105" aria-hidden="true">
+      <use href="#bunny" x="0" y="5" width="80" height="100" style="--fur:#e0b07a;--line:#b98550;--ear:#ffc9a8;--belly:#f3dcc0;--tie:inline"/>
+      <use href="#bunny" x="88" y="5" width="80" height="100" style="--fur:#fff;--line:#d9c8e4;--ear:#ffb6cb;--belly:#fff4fa;--bow:inline"/>
+      <text x="84" y="22" text-anchor="middle" font-size="20">💚</text>
+    </svg>
+    <h2 class="dest">وصل الأرنب إلى صديقه!</h2>
+    <div class="stars" id="stars3"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+    <p class="score" id="score"></p>
+    <p class="proud">أحسنتِ.. لقد أجبتِ عن جميع الأسئلة، أنا فخورة بكِ يا بطلة 💚</p>
+    <button class="go" id="againBtn">العبي مرة أخرى ↻</button>
+  </div>
+</section>
+
+<div class="vine" id="vine"></div>
+<div class="teacher">الأستاذة: نشوى هبرة</div>
+<div class="toast" id="toast"></div>
+<canvas id="fx"></canvas>
+
+<audio id="sCorrect" src="assets/correct.wav" preload="auto"></audio>
+<audio id="sWrong" src="assets/wrong.wav" preload="auto"></audio>
+
+<script src="questions.js"></script>
+<script>
+const TQ = window.TreeQuestions;
+const QUESTIONS = TQ.loadForGame();
+const N = QUESTIONS.length;
+const ANS_COLORS = ['#2fb36b', '#ff8a3d', '#ff5f9e', '#7c5cff'];
+const ar = TQ.toArabic, esc = TQ.esc;
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+let idx = 0, firstTry = 0, missed = false, busy = false, soundOn = true;
+
+/* ---------------- sound ---------------- */
+function play(id){ if(!soundOn) return; const a = $(id); try{ a.currentTime = 0; a.play(); }catch(e){} }
+let actx;
+function tone(freqs, dur, type = 'sine', vol = .12, gap = 0){
+  if(!soundOn) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    freqs.forEach((f, i) => {
+      const t = actx.currentTime + i * gap, o = actx.createOscillator(), g = actx.createGain();
+      o.type = type;
+      if(Array.isArray(f)){ o.frequency.setValueAtTime(f[0], t); o.frequency.exponentialRampToValueAtTime(f[1], t + dur); }
+      else o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + .05);
+    });
+  }catch(e){}
+}
+const boing = () => tone([[260, 760]], .22, 'sine', .14);
+const fanfare = () => tone([523, 659, 784, 1047, 784, 1047], .35, 'triangle', .1, .13);
+$('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = soundOn ? '🔊' : '🔇'; };
+$('fsBtn').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+
+/* ---------------- the tree ---------------- */
+const GROUND = 600, TOP = 212, LX1 = 134, LX2 = 172, HX = 153;
+const stepY = k => GROUND - k * (GROUND - TOP) / N;
+const heroPos = k => k >= N ? [190, TOP] : [HX, stepY(k)];
+
+function buildTree(){
+  const leaves = [[160,92,92],[72,138,66],[250,132,68],[108,52,58],[214,46,60],[160,168,72],[40,90,44],[286,84,40],[118,190,54],[220,188,56]];
+  const fruit = [[60,110],[110,150],[90,60],[150,40],[200,80],[268,110],[250,170],[40,160],[180,130],[130,95],[285,150],[230,30]];
+  let rungs = '', checks = '';
+  for(let k = 1; k < N; k++) rungs += `<line class="rung" data-k="${k}" x1="${LX1}" y1="${stepY(k)}" x2="${LX2}" y2="${stepY(k)}"/>`;
+  for(let k = 1; k <= N; k++){
+    const y = stepY(k) - 8;
+    checks += `<g class="chk" data-k="${k}"><circle cx="${LX2 + 22}" cy="${y}" r="9" fill="#2fbf71" stroke="#fff" stroke-width="2.5"/>
+      <path d="M${LX2 + 17.5} ${y} l3.2 3.4 l6 -7" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  }
+  $('treeSvg').innerHTML = `
+    <defs>
+      <radialGradient id="lf" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9be86a"/><stop offset=".6" stop-color="#4cbf3a"/><stop offset="1" stop-color="#2f9a2c"/></radialGradient>
+      <linearGradient id="tr" x1="0" x2="1"><stop offset="0" stop-color="#6d4318"/><stop offset=".45" stop-color="#a8743a"/><stop offset="1" stop-color="#6d4318"/></linearGradient>
+      <linearGradient id="pl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c99a62"/><stop offset="1" stop-color="#8a5a2b"/></linearGradient>
+    </defs>
+    <ellipse cx="160" cy="606" rx="150" ry="16" fill="#3f9a3a" opacity=".55"/>
+    <path d="M128 606 C136 520 140 420 142 250 L184 250 C186 420 190 520 202 606 Z" fill="url(#tr)"/>
+    <path d="M128 606 C112 600 96 606 84 612 L140 610Z M202 606 C220 598 238 604 250 612 L190 610Z" fill="#7a4d1f"/>
+    <path d="M150 420 q-6 -30 6 -60 M170 330 q8 -24 -2 -46" stroke="#5e3a17" stroke-width="3" fill="none" opacity=".45" stroke-linecap="round"/>
+    <path d="M182 300 C220 280 250 250 262 220" stroke="#8a5a2b" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <g>${leaves.map(([x,y,r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#lf)"/>`).join('')}</g>
+    <g opacity=".35" fill="#fff">${leaves.slice(0,6).map(([x,y,r]) => `<ellipse cx="${x - r*.3}" cy="${y - r*.45}" rx="${r*.35}" ry="${r*.18}"/>`).join('')}</g>
+    <g>${fruit.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#ff5252"/><circle cx="${x-2.3}" cy="${y-2.3}" r="2.2" fill="#fff" opacity=".6"/>`).join('')}</g>
+    <!-- platform -->
+    <path d="M110 ${TOP+2} L128 ${TOP+34} M268 ${TOP+2} L240 ${TOP+34}" stroke="#6d4318" stroke-width="6" stroke-linecap="round"/>
+    <rect x="96" y="${TOP}" width="186" height="13" rx="5" fill="url(#pl)" stroke="#5e3a17" stroke-width="2"/>
+    <path d="M100 ${TOP} V${TOP-30} M278 ${TOP} V${TOP-30} M100 ${TOP-28} H278" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/>
+    <path d="M100 ${TOP-28} Q120 ${TOP-16} 140 ${TOP-28} Q160 ${TOP-16} 180 ${TOP-28} Q200 ${TOP-16} 220 ${TOP-28} Q240 ${TOP-16} 260 ${TOP-28}" stroke="#ff8fb8" stroke-width="2" fill="none"/>
+    <g fill="#ffd23c">${[120,160,200,240].map(x => `<circle cx="${x}" cy="${TOP-18}" r="3.4"/>`).join('')}</g>
+    <!-- friend at the top -->
+    <g id="friend" transform="translate(240 ${TOP})"><g class="idle"><use href="#bunny" x="-32" y="-80" width="64" height="80"
+       style="--fur:#e0b07a;--line:#b98550;--ear:#ffc9a8;--belly:#f3dcc0;--tie:inline"/></g></g>
+    <!-- ladder -->
+    <g stroke="#a8743a" stroke-linecap="round">
+      <line x1="${LX1}" y1="${GROUND+4}" x2="${LX1}" y2="${TOP-6}" stroke-width="6"/>
+      <line x1="${LX2}" y1="${GROUND+4}" x2="${LX2}" y2="${TOP-6}" stroke-width="6"/>
+      <g stroke-width="5">${rungs}</g>
+    </g>
+    <g>${checks}</g>
+    <!-- our bunny -->
+    <g id="hero" style="transform:translate(${HX}px,${GROUND}px)"><g class="hopper"><g class="idle"><use href="#bunny" x="-32" y="-80" width="64" height="80"
+       style="--fur:#fff;--line:#d9c8e4;--ear:#ffb6cb;--belly:#fff4fa;--bow:inline"/></g></g></g>
+    <!-- a few leaves in front -->
+    <g fill="#4cbf3a">${[[96,236],[276,240],[64,190]].map(([x,y]) => `<ellipse cx="${x}" cy="${y}" rx="14" ry="7" transform="rotate(-25 ${x} ${y})"/>`).join('')}</g>`;
+}
+
+function moveHero(k, hop = true){
+  const [x, y] = heroPos(k);
+  $('hero').style.transform = `translate(${x}px,${y}px)`;
+  const h = document.querySelector('#hero .hopper');
+  if(hop){ h.classList.remove('hop'); void h.getBBox(); h.classList.add('hop'); boing(); }
+  document.querySelectorAll('.rung').forEach(r => r.classList.toggle('next', +r.dataset.k === k + 1));
+}
+function setChecks(){
+  document.querySelectorAll('.chk').forEach(c => c.classList.toggle('on', +c.dataset.k <= idx));
+}
+
+/* ---------------- vine progress: a leaf per question, it blossoms when answered ---------------- */
+const FLOWERS = ['🌸', '🌼', '🌺', '🌷'];
+function sizeVine(){
+  const portrait = innerWidth / innerHeight < .75;
+  const v = $('vine');
+  const avail = portrait ? innerWidth * .94 : v.clientHeight;
+  const unit = portrait ? innerHeight / 100 : innerHeight / 100;
+  v.style.setProperty('--lvS', Math.max(14, Math.min(unit * (portrait ? 5.2 : 5.6), avail / (N + 1) * (portrait ? .92 : .82))) + 'px');
+}
+function buildApples(){
+  $('vine').innerHTML = QUESTIONS.map((_, i) => `<div class="lv"><b>${ar(i + 1)}</b><i>${FLOWERS[i % 4]}</i></div>`).join('')
+    + '<div class="top">🥕</div>';
+  sizeVine();
+  updateApples();
+}
+function updateApples(){
+  const playing = $('game').classList.contains('show');
+  $('vine').classList.toggle('full', idx >= N);
+  document.querySelectorAll('#vine .lv').forEach((a, i) => {
+    a.classList.toggle('done', i < idx);
+    a.classList.toggle('now', playing && i === idx);
+  });
+}
+function center(el){ const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
+
+/* ---------------- question rendering ---------------- */
+function renderQuestion(){
+  const q = QUESTIONS[idx];
+  missed = false;
+  const c = $('card');
+  const opts = q.options.map((o, i) => [o, i]).filter(([o]) => o.trim());
+  const viz = TQ.visualHTML(q.visual);
+  c.innerHTML = `
+    <div class="sign">🐰 السؤال ${ar(idx + 1)} من ${ar(N)}</div>
+    ${q.text ? `<div class="q ${q.text.length > 60 ? 'long' : ''}">${esc(q.text)}</div>` : ''}
+    <div class="body ${viz ? 'has-viz' : ''}">
+      ${viz ? `<div class="vizwrap">${viz}</div>` : ''}
+      <div class="answers" id="answers">
+        ${opts.map(([o, i], n) => `<button class="ans ${/^[٠-٩0-9.,٫]+$/.test(o.trim()) && o.trim().length < 5 ? '' : 'word'}" style="--c:${ANS_COLORS[i % 4]}" data-i="${i}">
+          <span class="k">${ar(n + 1)}</span>${esc(o)}</button>`).join('')}
+      </div>
+    </div>`;
+  c.classList.remove('out'); void c.offsetWidth; c.classList.add('in');
+  c.querySelectorAll('.ans').forEach(b => b.onclick = () => choose(b));
+  updateApples();
+}
+
+async function choose(btn){
+  if(busy) return;
+  const q = QUESTIONS[idx];
+  if(Number(btn.dataset.i) === q.answer){
+    busy = true;
+    if(!missed) firstTry++;
+    btn.classList.add('right');
+    $('answers').classList.add('lock');
+    play('sCorrect');
+    toast(['أحسنتِ! 🎉','رائعة! ⭐','ممتازة! 🌼','بطلة! 🏆','صحيح! ✨'][idx % 5], 'good');
+    const [x, y] = center(btn);
+    burst(x, y, 80);
+    await wait(500);
+    idx++;
+    moveHero(idx);
+    setChecks();
+    updateApples();
+    const ap = document.querySelectorAll('#vine .lv')[idx - 1];
+    if(ap){ const [ax, ay] = center(ap); burst(ax, ay, 24, true); }
+    await wait(650);
+    $('card').classList.remove('in'); $('card').classList.add('out');
+    await wait(420);
+    busy = false;
+    if(idx >= N) finish(); else renderQuestion();
+  } else {
+    missed = true;
+    btn.classList.add('wrong');
+    play('sWrong');
+    toast('حاولي مرة أخرى 💪', 'bad');
+  }
+}
+
+let toastT;
+function toast(msg, kind){
+  const t = $('toast');
+  t.textContent = msg; t.className = 'toast ' + kind;
+  void t.offsetWidth; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 950);
+}
+
+function startGame(){
+  idx = 0; firstTry = 0; busy = false;
+  $('start').classList.remove('show'); $('end').classList.remove('show');
+  $('game').classList.add('show');
+  document.body.classList.add('playing');
+  $('bubFriend').classList.remove('show'); $('bubHero').classList.remove('show');
+  buildApples();
+  moveHero(0, false); setChecks();
+  renderQuestion();
+}
+
+function finish(){
+  $('game').classList.remove('show');
+  $('end').classList.add('show');
+  document.body.classList.remove('playing');
+  updateApples();
+  fanfare();
+  const stars = firstTry === N ? 3 : firstTry >= N - 2 ? 2 : 1;
+  $('score').textContent = `أجبتِ عن ${ar(firstTry)} من ${TQ.countWord(N)} من المحاولة الأولى`;
+  const ss = document.querySelectorAll('#stars3 span');
+  ss.forEach(s => s.classList.remove('on'));
+  ss.forEach((s, i) => { if(i < stars) setTimeout(() => { s.classList.add('on'); play('sCorrect'); }, 600 + i * 450); });
+  setTimeout(() => $('bubFriend').classList.add('show'), 300);
+  setTimeout(() => $('bubHero').classList.add('show'), 1300);
+  const fr = $('friend');
+  let k = 0;
+  const iv = setInterval(() => {
+    if(k % 2 === 0 && fr.getBoundingClientRect().width){ const [fx, fy] = center(fr); hearts(fx - 20, fy - 30); }
+    burst(innerWidth * (0.2 + Math.random() * 0.7), innerHeight * (0.15 + Math.random() * 0.35), 60, k % 2);
+    if(++k > 6) clearInterval(iv);
+  }, 380);
+}
+
+$('startBtn').onclick = startGame;
+$('againBtn').onclick = startGame;
+addEventListener('keydown', e => {
+  const map = { '1':0, '2':1, '3':2, '4':3, '١':0, '٢':1, '٣':2, '٤':3 };
+  if($('game').classList.contains('show') && e.key in map){
+    const b = document.querySelectorAll('.ans')[map[e.key]]; if(b && !b.classList.contains('wrong')) choose(b);
+  }
+  if(e.key === 'Enter' && !$('game').classList.contains('show')) startGame();
+});
+
+/* ---------------- confetti: leaves, petals and hearts ---------------- */
+const fx = $('fx'), fc = fx.getContext('2d');
+let parts = [], running = false;
+function sizeFx(){ fx.width = innerWidth * devicePixelRatio; fx.height = innerHeight * devicePixelRatio; }
+const CONF = ['#4cbf3a', '#9be86a', '#ff5252', '#ffc83d', '#ff5fa2', '#7c5cff', '#3fa9f5', '#ffffff'];
+function burst(x, y, n, leafOnly){
+  const d = devicePixelRatio;
+  for(let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2, v = (3 + Math.random() * 9) * d;
+    parts.push({ x: x * d, y: y * d, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 6 * d, g: 0.33 * d,
+      s: (5 + Math.random() * 7) * d, r: Math.random() * 6, vr: (Math.random() - .5) * .3, kind: Math.random() < .5 ? 'leaf' : 'rect',
+      c: leafOnly ? CONF[(Math.random() * 3) | 0] : CONF[(Math.random() * CONF.length) | 0], life: 80 + Math.random() * 40 });
+  }
+  go();
+}
+function hearts(x, y){
+  const d = devicePixelRatio;
+  for(let i = 0; i < 8; i++) parts.push({ x: (x + (Math.random() - .5) * 60) * d, y: y * d, vx: (Math.random() - .5) * 2 * d, vy: -(1.5 + Math.random() * 2.5) * d,
+    g: -0.01 * d, s: (7 + Math.random() * 6) * d, r: 0, vr: 0, kind: 'heart', c: ['#ff5fa2', '#ff5252', '#2fbf71'][i % 3], life: 90 });
+  go();
+}
+function go(){ if(!running){ running = true; requestAnimationFrame(tick); } }
+function tick(){
+  fc.clearRect(0, 0, fx.width, fx.height);
+  parts = parts.filter(p => p.life-- > 0);
+  for(const p of parts){
+    p.vx *= 0.985; p.vy = p.vy * 0.985 + p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+    fc.save(); fc.globalAlpha = Math.min(1, p.life / 30); fc.translate(p.x, p.y); fc.rotate(p.r); fc.fillStyle = p.c;
+    if(p.kind === 'leaf'){ fc.beginPath(); fc.ellipse(0, 0, p.s, p.s * .45, 0, 0, Math.PI * 2); fc.fill(); }
+    else if(p.kind === 'heart'){ const s = p.s / 10; fc.beginPath(); fc.moveTo(0, 3 * s);
+      fc.bezierCurveTo(-10 * s, -4 * s, -5 * s, -11 * s, 0, -5 * s); fc.bezierCurveTo(5 * s, -11 * s, 10 * s, -4 * s, 0, 3 * s); fc.fill(); }
+    else fc.fillRect(-p.s / 2, -p.s * .35, p.s, p.s * .7);
+    fc.restore();
+  }
+  if(parts.length) requestAnimationFrame(tick); else { running = false; fc.clearRect(0, 0, fx.width, fx.height); }
+}
+
+addEventListener('resize', () => { sizeFx(); sizeVine(); });
+{ // falling leaves and fireflies in the forest
+  const LEAF = ['#7cc35f', '#a6d96a', '#f2b33d', '#e8833a', '#5fb35a'];
+  let h = '';
+  for(let i = 0; i < 9; i++) h += `<span class="leaf" style="left:${5 + i * 11 + (i % 3) * 2}vw;background:${LEAF[i % 5]};animation-duration:${11 + (i * 7) % 9}s;animation-delay:-${(i * 3.7) % 14}s"></span>`;
+  for(let i = 0; i < 10; i++) h += `<span class="glow" style="left:${8 + i * 9}vw;top:${30 + (i * 17) % 40}vh;animation-delay:-${i * 1.3}s;animation-duration:${7 + i % 4}s"></span>`;
+  $('nature').innerHTML = h;
+}
+sizeFx();
+buildTree();
+buildApples();
+moveHero(0, false);
+</script>
+</body>
+</html>
