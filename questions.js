@@ -242,9 +242,17 @@
     return '';
   }
 
+  // إذا طابق نصّ الخيار اسم صف له صورة في الرسم (القلب ↔ قلب) يظهر الخيار صورةً بدل الكلمة
+  const bare = t => String(t || '').trim().split(/\s+/).map(w => w.replace(/^ال(?=..)/, '')).join(' ');
+  function optionIcon(visual, opt) {
+    if (!visual || !String(opt || '').trim()) return '';
+    const r = (visual.rows || []).find(r => r.icon && r.label && bare(r.label) === bare(opt));
+    return r ? r.icon : '';
+  }
+
   window.TreeQuestions = {
     DEFAULT_QUESTIONS, normalize, toArabic, toWestern, encode, decode, loadSaved, save, reset, loadForGame, countWord,
-    visualHTML, iconHTML, SHAPES, esc,
+    visualHTML, iconHTML, optionIcon, SHAPES, esc,
     defaults: () => normalize(clone(DEFAULT_QUESTIONS)),
   };
 })();

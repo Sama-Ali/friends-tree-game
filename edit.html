@@ -56,6 +56,8 @@ textarea{resize:vertical;min-height:54px;line-height:1.6}
 .opt.right{box-shadow:0 0 0 4px #fff,0 0 0 7px var(--mint)}
 .opt.right .pick{background:#fff;color:#0f7a4f}
 .opt .x{position:absolute;top:-10px;left:-10px;width:26px;height:26px;border-radius:50%;border:0;cursor:pointer;background:#fff;color:#d22a3c;font-weight:900;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.oic{display:flex;align-items:center;justify-content:center;gap:6px;color:#fff;font-weight:800;font-size:12px}
+.oic .shp,.oic .emo{width:28px;height:28px;font-size:22px;background:#fff;border-radius:50%;padding:3px}
 .addopt{border:2px dashed #9fd17a;background:transparent;border-radius:16px;cursor:pointer;font-weight:800;font-size:15px;color:var(--leaf2);min-height:96px}
 .vbox{border-radius:16px;background:#f5fbee;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 .vbox.none{grid-template-columns:1fr}
@@ -216,6 +218,7 @@ function render() {
           <div class="opt ${q.answer === k ? 'right' : ''}" style="--c:${OPT_COLORS[k]}">
             ${q.options.length > 2 ? `<button class="x" data-rm="${k}" title="حذف الخيار">✕</button>` : ''}
             <input type="text" data-f="o${k}" value="${esc(o)}" placeholder="الخيار ${ar(k + 1)}">
+            ${TQ.optionIcon(q.visual, o) ? `<div class="oic" title="يظهر في اللعبة صورةً لأنه يطابق اسمًا في الرسم">${TQ.iconHTML(TQ.optionIcon(q.visual, o))}<small>يظهر كصورة</small></div>` : ''}
             <button class="pick" data-pick="${k}">${q.answer === k ? '✓ الإجابة الصحيحة' : 'هذه الإجابة الصحيحة'}</button>
           </div>`).join('')}
           ${q.options.length < 4 ? '<button class="addopt" data-act="addopt">＋ خيار آخر</button>' : ''}

@@ -139,6 +139,9 @@ button{font-family:inherit}
   box-shadow:0 .9vh 0 color-mix(in srgb,var(--c) 60%,#000),0 1.6vh 2vh rgba(0,0,0,.15);
   font-family:'Lalezar',cursive;font-weight:400;font-size:clamp(30px,6vh,62px);line-height:1;text-shadow:0 .35vh 0 rgba(0,0,0,.25);transition:transform .14s,filter .2s}
 .ans.word{font-family:'Tajawal';font-weight:900;font-size:clamp(16px,3vh,30px);line-height:1.25}
+.ans .ap{display:inline-grid;place-items:center;width:7.4vh;height:7.4vh;min-width:44px;min-height:44px;border-radius:50%;background:#fff;box-shadow:inset 0 -.5vh 0 rgba(0,0,0,.08),0 .4vh 0 rgba(0,0,0,.15)}
+.ans .ap .shp{width:78%;height:78%}
+.ans .ap .emo{font-size:5vh;text-shadow:none;line-height:1}
 .ans .k{position:absolute;left:1.1vh;top:50%;transform:translateY(-50%);width:4.2vh;height:4.2vh;min-width:26px;min-height:26px;border-radius:50%;display:grid;place-items:center;
   font:900 clamp(12px,2vh,19px) 'Tajawal';background:rgba(255,255,255,.3);text-shadow:none}
 .ans::before{content:"";position:absolute;top:-1.1vh;right:2.6vh;width:3.2vh;height:2vh;border-radius:0 100% 0 100%;background:#5cc24a;box-shadow:inset -.3vh -.3vh 0 rgba(0,0,0,.15);transform:rotate(-15deg)}
@@ -200,6 +203,7 @@ button{font-family:inherit}
   .ans{min-width:38vw;min-height:clamp(46px,6.4vh,64px);padding:.8vh 2vh .8vh 5vh;font-size:clamp(26px,7vw,44px)}
   .body.has-viz .answers{gap:2vh 3vw}
   .ans.word{font-size:clamp(14px,4vw,22px)}
+  .ans .ap{width:5.4vh;height:5.4vh;min-width:38px;min-height:38px}
   .speech::after{display:none}
   .mini,.duo{display:block}
   .mini{width:min(18vh,34vw)}
@@ -485,8 +489,9 @@ function renderQuestion(){
     <div class="body ${viz ? 'has-viz' : ''}">
       ${viz ? `<div class="vizwrap">${viz}</div>` : ''}
       <div class="answers" id="answers">
-        ${opts.map(([o, i], n) => `<button class="ans ${/^[٠-٩0-9.,٫]+$/.test(o.trim()) && o.trim().length < 5 ? '' : 'word'}" style="--c:${ANS_COLORS[i % 4]}" data-i="${i}">
-          <span class="k">${ar(n + 1)}</span>${esc(o)}</button>`).join('')}
+        ${opts.map(([o, i], n) => { const pic = TQ.optionIcon(q.visual, o);
+          return `<button class="ans ${pic ? 'pic' : /^[٠-٩0-9.,٫]+$/.test(o.trim()) && o.trim().length < 5 ? '' : 'word'}" style="--c:${ANS_COLORS[i % 4]}" data-i="${i}" ${pic ? `aria-label="${esc(o)}" title="${esc(o)}"` : ''}>
+          <span class="k">${ar(n + 1)}</span>${pic ? `<span class="ap">${TQ.iconHTML(pic)}</span>` : esc(o)}</button>`; }).join('')}
       </div>
     </div>`;
   c.classList.remove('out'); void c.offsetWidth; c.classList.add('in');
